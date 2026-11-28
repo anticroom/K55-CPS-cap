@@ -5,6 +5,8 @@
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/ui/Notification.hpp>
 #include <Geode/ui/Popup.hpp>
+#include <Geode/ui/Label.hpp>
+#include <Geode/ui/TextInput.hpp>
 
 #include <algorithm>
 #include <array>
@@ -220,10 +222,10 @@ class $modify(CappedBaseLayer, GJBaseGameLayer) {
 };
 
 class $modify(CappedPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
         gates.clear();
         cappedThisAttempt = false;
-        return PlayLayer::init(level, useReplay, dontCreateObjects);
+        return PlayLayer::init(level, dontCreateObjects);
     }
 
     void levelComplete() {
@@ -301,7 +303,7 @@ protected:
         toggle->setPosition({45.f, y});
         menu->addChild(toggle);
 
-        auto text = CCLabelBMFont::create(label, "bigFont.fnt");
+        auto text = geode::Label::create(label, "bigFont.fnt");
         text->setScale(0.45f);
         text->setAnchorPoint({0.f, 0.5f});
         text->setPosition({65.f, y});
@@ -316,7 +318,7 @@ protected:
         this->setTitle("CPS Cap");
         auto menu = m_buttonMenu;
 
-        auto cpsLabel = CCLabelBMFont::create("Max CPS", "bigFont.fnt");
+        auto cpsLabel = geode::Label::create("Max CPS", "bigFont.fnt");
         cpsLabel->setScale(0.45f);
         cpsLabel->setAnchorPoint({0.f, 0.5f});
         cpsLabel->setPosition({65.f, 216.f});
@@ -344,7 +346,7 @@ protected:
         k55Btn->setPosition({258.f, 188.f});
         menu->addChild(k55Btn);
 
-        auto fracLabel = CCLabelBMFont::create("Press/Release Split", "bigFont.fnt");
+        auto fracLabel = geode::Label::create("Press/Release Split", "bigFont.fnt");
         fracLabel->setScale(0.45f);
         fracLabel->setAnchorPoint({0.f, 0.5f});
         fracLabel->setPosition({65.f, 154.f});
@@ -391,16 +393,16 @@ protected:
     }
 
     void onCpsInput(std::string const& str) {
-        if (auto num = numFromString<double>(str)) {
-            auto cps = std::clamp(*num, 1.0, 240.0);
+        if (auto num = numFromString<double>(str); num.isOk()) {
+            auto cps = std::clamp(num.unwrap(), 1.0, 240.0);
             Mod::get()->setSavedValue<double>("max-cps", cps);
             m_cpsSlider->setValue(sliderFromCps(cps));
         }
     }
 
     void onFracInput(std::string const& str) {
-        if (auto num = numFromString<double>(str)) {
-            auto frac = std::clamp(*num / 100.0, 0.1, 0.9);
+        if (auto num = numFromString<double>(str); num.isOk()) {
+            auto frac = std::clamp(num.unwrap() / 100.0, 0.1, 0.9);
             Mod::get()->setSavedValue<double>("hold-fraction", frac);
             m_fracSlider->setValue(sliderFromFrac(frac));
         }
