@@ -5,8 +5,6 @@
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/ui/Notification.hpp>
 #include <Geode/ui/Popup.hpp>
-#include <Geode/ui/Label.hpp>
-#include <Geode/ui/TextInput.hpp>
 
 #include <algorithm>
 #include <array>
@@ -393,16 +391,16 @@ protected:
     }
 
     void onCpsInput(std::string const& str) {
-        if (auto num = numFromString<double>(str); num.isOk()) {
-            auto cps = std::clamp(num.unwrap(), 1.0, 240.0);
+        if (auto num = numFromString<double>(str)) {
+            auto cps = std::clamp(*num, 1.0, 240.0);
             Mod::get()->setSavedValue<double>("max-cps", cps);
             m_cpsSlider->setValue(sliderFromCps(cps));
         }
     }
 
     void onFracInput(std::string const& str) {
-        if (auto num = numFromString<double>(str); num.isOk()) {
-            auto frac = std::clamp(num.unwrap() / 100.0, 0.1, 0.9);
+        if (auto num = numFromString<double>(str)) {
+            auto frac = std::clamp(*num / 100.0, 0.1, 0.9);
             Mod::get()->setSavedValue<double>("hold-fraction", frac);
             m_fracSlider->setValue(sliderFromFrac(frac));
         }
@@ -429,18 +427,28 @@ class $modify(CappedPauseLayer, PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
 
+        auto mainLayer = this->getChildByID("main-layer");
+        if (!mainLayer) return;
+        auto bg = mainLayer->getChildByID("background");
+        if (!bg) return;
+
         auto sprite = CCSprite::create("MenuCap.png"_spr);
         if (!sprite) return;
-        sprite->setScale(30.f / sprite->getContentSize().height);
+        sprite->setScale(26.f / sprite->getContentSize().height);
         auto button = CCMenuItemSpriteExtra::create(
             sprite, this, menu_selector(CappedPauseLayer::onCPSCap)
         );
         button->setID("cps-cap-button"_spr);
 
-        if (auto menu = this->getChildByID("right-button-menu")) {
-            menu->addChild(button);
-            menu->updateLayout();
-        }
+        auto box = bg->boundingBox();
+        button->setPosition({box.getMaxX() - 24.f, box.getMinY() + 24.f});
+
+        auto menu = CCMenu::create();
+        menu->setID("cps-cap-menu"_spr);
+        menu->setPosition({0.f, 0.f});
+        menu->addChild(button);
+        mainLayer->addChild(menu, 10);
+        handleTouchPriority(this);
     }
 
     void onCPSCap(CCObject*) {
